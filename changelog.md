@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.11.1] - 04.12.2026
+
+### Fixed
+
+- Wrong release version number
+
 ## [3.11.0] - 04.12.2026
 
 ### Added
