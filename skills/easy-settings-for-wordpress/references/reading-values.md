@@ -36,6 +36,29 @@ request before the read. Typical pattern: register on `init` (or earlier)
 and read later in the same request or on subsequent requests after options
 were saved.
 
+## Registration per request
+
+Not every request registers all settings completely (`register_setting()`
+with REST schema and `add_settings_field()`), as this costs a lot of memory
+with many settings. Completely registered are:
+
+- on the settings page: the settings of the active tab and its active sub-tab,
+- on `options.php` (saving a form): the settings of the tab of this form,
+- on the permalink page: the settings of the page `permalink`,
+- in AJAX requests, `admin-post.php` and actions via `admin.php`, in the REST
+  settings endpoint and in WP-CLI: all settings.
+
+All other requests (other backend pages, WP Cron, other REST endpoints) get
+only the callbacks of the settings: default value, type check on reading,
+read and save callbacks. `get_option( $setting_name )` returns the same value
+in every request. The `sanitize_callback` of a field runs on `update_option()`
+only where the setting is registered completely, so validate values yourself
+before saving them programmatically on other pages.
+
+Return `null` in the filter `<slug>_settings_tabs_for_complete_registration`
+to register all settings completely in every backend request, or return a
+list of `Tab` objects to choose them yourself.
+
 ## Fields with array values
 
 Some fields save an array, e.g. `Range` (`array( 'min' => …, 'max' => … )`),

@@ -51,7 +51,7 @@ class Method_Base {
 	 */
 	public function init(): void {
 		// register settings.
-		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_action( 'admin_init', array( $this, 'register_settings_for_admin' ) );
 		add_action( 'rest_api_init', array( $this, 'register_settings_for_rest' ) );
 
 		// support the classic error handler.
@@ -103,6 +103,41 @@ class Method_Base {
 	 * @return void
 	 */
 	public function register_callbacks(): void {
+		$this->register_settings();
+	}
+
+	/**
+	 * Register the settings during a backend request.
+	 *
+	 * Only the settings of the tabs, which are shown or saved in this request, are registered completely.
+	 * All other settings get only their callbacks. See Settings::get_tabs_for_complete_registration().
+	 *
+	 * @return void
+	 */
+	public function register_settings_for_admin(): void {
+		// get the tabs to register completely.
+		$tabs = $this->get_settings_obj()->get_tabs_for_complete_registration();
+
+		// register all settings completely, if requested.
+		if ( null === $tabs ) {
+			$this->register_settings();
+			return;
+		}
+
+		// register only the settings of these tabs completely.
+		$this->register_settings_for_tabs( $tabs );
+	}
+
+	/**
+	 * Register the settings of the given tabs completely and only the callbacks of all other settings.
+	 *
+	 * Methods which do not support this register the settings completely.
+	 *
+	 * @param array<int,Tab> $tabs The tabs whose settings should be registered completely.
+	 *
+	 * @return void
+	 */
+	public function register_settings_for_tabs( array $tabs ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 		$this->register_settings();
 	}
 
