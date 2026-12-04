@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.11.0] - 04.12.2026
+
+### Added
+
+- New filter <slug>_settings_tabs_for_complete_registration to choose the tabs whose settings are registered completely in a backend request (return null to register all settings completely as before)
+
+### Changed
+
+- Backend requests register only the settings of the tabs they show or save completely (register_setting() with REST schema and add_settings_field()): the active tab and sub-tab on the settings page, the tab of the form on options.php and the page "permalink" on the permalink page; all other settings get only their callbacks, as already in WP Cron and REST requests outside the settings endpoint
+- AJAX requests, admin-post.php and actions via admin.php still register all settings completely, as their handlers could save settings
+
+### Fixed
+
+- Fixed high memory usage on every backend page of plugins with many settings (e.g. "Allowed memory size exhausted" on the settings page or on pages of other plugins)
+
 ## [3.10.0] - 15.11.2026
 
 ### Added

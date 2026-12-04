@@ -279,6 +279,20 @@ class Settings {
 	private bool $initialized = false;
 
 	/**
+	 * The tabs whose settings are registered completely in the actual request, null for all tabs.
+	 *
+	 * @var array<int,Tab>|null
+	 */
+	private ?array $complete_registration_tabs = null;
+
+	/**
+	 * Marker whether the tabs for the complete registration have been determined in the actual request.
+	 *
+	 * @var bool
+	 */
+	private bool $complete_registration_tabs_resolved = false;
+
+	/**
 	 * The page which holds the example tab, if the example has been added.
 	 *
 	 * @var Page|null
@@ -986,10 +1000,22 @@ class Settings {
 			$tabs = $page->get_tabs();
 
 			// loop through the tabs and register their sections and settings.
+			// Only tabs which are shown or saved in this request are registered, see get_tabs_for_complete_registration().
 			foreach ( $tabs as $tab ) {
 				foreach ( $tab->get_tabs() as $sub_tab ) {
+					// bail if this sub-tab is not used in this request.
+					if ( ! $this->is_tab_registered_completely( $sub_tab ) ) {
+						continue;
+					}
+
 					$this->register_tab( $sub_tab );
 				}
+
+				// bail if this tab is not used in this request.
+				if ( ! $this->is_tab_registered_completely( $tab ) ) {
+					continue;
+				}
+
 				$this->register_tab( $tab );
 			}
 		}
@@ -1325,6 +1351,256 @@ class Settings {
 
 		// return resulting list.
 		return $tab_settings;
+	}
+
+	/**
+	 * Return the tabs whose settings are registered completely in the actual backend request.
+	 *
+	 * Completely means for the Settings API (register_setting() and add_settings_field()) with their REST schema.
+	 * The settings of all other tabs get only their callbacks for reading and saving, see
+	 * Method_Base::register_callbacks(). Most backend pages neither show nor save the settings, so this saves
+	 * a lot of memory and time on websites with many settings.
+	 *
+	 * - Settings page of this object: the active tab and its active sub-tab.
+	 * - Saving a settings form via options.php: the tab of this form.
+	 * - Permalink page: the tabs of the page "permalink".
+	 * - AJAX, admin-post.php and actions via admin.php: all tabs, as their handlers could save settings.
+	 * - Every other backend page: no tab.
+	 *
+	 * @return array<int,Tab>|null List of tabs or null for all tabs.
+	 */
+	public function get_tabs_for_complete_registration(): ?array {
+		// return the already determined tabs.
+		if ( $this->complete_registration_tabs_resolved ) {
+			return $this->complete_registration_tabs;
+		}
+
+		// determine the tabs.
+		$tabs = $this->resolve_tabs_for_complete_registration();
+
+		$instance = $this;
+		/**
+		 * Filter the tabs whose settings are registered completely in the actual backend request.
+		 *
+		 * Return null to register all settings completely (as before 3.11.0).
+		 *
+		 * @since 3.11.0 Available since 3.11.0.
+		 * @param array<int,Tab>|null $tabs     List of tabs or null for all tabs.
+		 * @param Settings            $instance The settings-object.
+		 */
+		$tabs = apply_filters( $this->get_slug() . '_settings_tabs_for_complete_registration', $tabs, $instance );
+
+		// save the result for this request.
+		$this->complete_registration_tabs          = is_array( $tabs ) ? array_values( $tabs ) : null;
+		$this->complete_registration_tabs_resolved = true;
+
+		// return the tabs.
+		return $this->complete_registration_tabs;
+	}
+
+	/**
+	 * Return whether the settings of the given tab are registered completely in the actual backend request.
+	 *
+	 * @param Tab $tab The tab to check.
+	 *
+	 * @return bool
+	 */
+	public function is_tab_registered_completely( Tab $tab ): bool {
+		// get the tabs.
+		$tabs = $this->get_tabs_for_complete_registration();
+
+		// null means: all tabs.
+		if ( null === $tabs ) {
+			return true;
+		}
+
+		// return whether the tab is in the list.
+		return in_array( $tab, $tabs, true );
+	}
+
+	/**
+	 * Determine the tabs whose settings are registered completely in the actual backend request.
+	 *
+	 * @return array<int,Tab>|null List of tabs or null for all tabs.
+	 */
+	private function resolve_tabs_for_complete_registration(): ?array {
+		// register all settings outside the backend (e.g. WP CLI) and during AJAX requests.
+		if ( ! is_admin() || wp_doing_ajax() ) {
+			return null;
+		}
+
+		// get the called file in backend.
+		$pagenow = isset( $GLOBALS['pagenow'] ) && is_string( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
+
+		// get the requested page.
+		$page_name = $this->get_request_value( 'page' );
+
+		// register all settings for actions via admin-post.php or admin.php, as their handlers could save settings.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only a check, the handler verifies the nonce.
+		if ( 'admin-post.php' === $pagenow || ( 'admin.php' === $pagenow && '' === $page_name && isset( $_REQUEST['action'] ) ) ) {
+			return null;
+		}
+
+		// saving a settings form: register the tab of this form.
+		if ( 'options.php' === $pagenow ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only a check, options.php verifies the nonce.
+			$option_page = isset( $_POST['option_page'] ) ? sanitize_text_field( wp_unslash( $_POST['option_page'] ) ) : '';
+			return $this->get_tabs_by_name( $option_page );
+		}
+
+		// the permalink page of WordPress: register the tabs of our page "permalink".
+		if ( 'options-permalink.php' === $pagenow ) {
+			foreach ( $this->get_pages() as $page_obj ) {
+				if ( 'permalink' === $page_obj->get_name() ) {
+					return $this->get_all_tabs_of_page( $page_obj );
+				}
+			}
+			return array();
+		}
+
+		// bail if no page is requested: this is a backend page which does not use our settings.
+		if ( '' === $page_name ) {
+			return array();
+		}
+
+		// our settings page: register the active tab and its active sub-tab.
+		foreach ( $this->get_pages() as $page_obj ) {
+			if ( $page_obj->get_name() === $page_name ) {
+				return $this->get_active_tabs_of_page( $page_obj );
+			}
+		}
+
+		// a tab shown as own menu item: register this tab with its sub-tabs.
+		$result = array();
+		foreach ( $this->get_tabs_by_name( $page_name ) as $tab ) {
+			$result[] = $tab;
+			foreach ( $tab->get_tabs() as $sub_tab ) {
+				$result[] = $sub_tab;
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * Return the tabs and sub-tabs of all pages with the given name.
+	 *
+	 * @param string $tab_name The name of the tab.
+	 *
+	 * @return array<int,Tab>
+	 */
+	private function get_tabs_by_name( string $tab_name ): array {
+		// bail if no name is given.
+		if ( '' === $tab_name ) {
+			return array();
+		}
+
+		// collect the tabs.
+		$result = array();
+		foreach ( $this->get_pages() as $page_obj ) {
+			foreach ( $this->get_all_tabs_of_page( $page_obj ) as $tab ) {
+				if ( $tab->get_name() === $tab_name ) {
+					$result[] = $tab;
+				}
+			}
+		}
+
+		// return the resulting list.
+		return $result;
+	}
+
+	/**
+	 * Return all tabs with their sub-tabs of the given page.
+	 *
+	 * @param Page $page_obj The page.
+	 *
+	 * @return array<int,Tab>
+	 */
+	private function get_all_tabs_of_page( Page $page_obj ): array {
+		$result = array();
+		foreach ( $page_obj->get_tabs() as $tab ) {
+			$result[] = $tab;
+			foreach ( $tab->get_tabs() as $sub_tab ) {
+				$result[] = $sub_tab;
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * Return the active tab and its active sub-tab of the given page in the actual request.
+	 *
+	 * Uses the same rules as the navigation of the classic view (see Views\Classic\Styles\Horizontal_Tabs::show_nav()).
+	 * If the active tab or sub-tab could not be determined, all tabs or sub-tabs are returned, so nothing is missing.
+	 *
+	 * @param Page $page_obj The page.
+	 *
+	 * @return array<int,Tab>
+	 */
+	private function get_active_tabs_of_page( Page $page_obj ): array {
+		// get the tabs of this page.
+		$tabs = $page_obj->get_tabs();
+
+		// get the requested tab (null if none is requested).
+		$tab_name = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+
+		// determine the active main tab.
+		$main_tab = null;
+		if ( ! $this->is_tab_navigation_visible( $tabs ) ) {
+			// without navigation the single visible tab is the active tab.
+			$visible_tabs = $this->get_visible_tabs( $tabs );
+			$main_tab     = $visible_tabs[0] ?? null;
+		} else {
+			foreach ( $tabs as $tab ) {
+				// tabs shown as menu item are not part of this page.
+				if ( $tab->is_show_in_menu() ) {
+					continue;
+				}
+
+				// the requested tab or, if none is requested, the default tab.
+				if ( ( is_string( $tab_name ) && $tab->get_name() === $tab_name ) || ( is_null( $tab_name ) && $tab === $page_obj->get_default_tab() ) ) {
+					$main_tab = $tab;
+					break;
+				}
+			}
+		}
+
+		// use all tabs of this page if the active tab could not be determined.
+		if ( ! $main_tab instanceof Tab ) {
+			return $this->get_all_tabs_of_page( $page_obj );
+		}
+
+		// get the sub-tabs of the active tab.
+		$sub_tabs = $main_tab->get_tabs();
+
+		// bail if it has no sub-tabs.
+		if ( empty( $sub_tabs ) ) {
+			return array( $main_tab );
+		}
+
+		// get the requested sub-tab (null if none is requested).
+		$sub_tab_name = filter_input( INPUT_GET, 'subtab', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+
+		// search the active sub-tab: the requested one or, if none is requested, the default sub-tab.
+		foreach ( $sub_tabs as $sub_tab ) {
+			if ( ( is_string( $sub_tab_name ) && $sub_tab->get_name() === $sub_tab_name ) || ( is_null( $sub_tab_name ) && $sub_tab === $main_tab->get_default_tab() ) ) {
+				return array( $main_tab, $sub_tab );
+			}
+		}
+
+		// use all sub-tabs if the active sub-tab could not be determined.
+		return array_merge( array( $main_tab ), array_values( $sub_tabs ) );
+	}
+
+	/**
+	 * Return a value from the GET parameters of the actual request as string.
+	 *
+	 * @param string $name The name of the parameter.
+	 *
+	 * @return string
+	 */
+	private function get_request_value( string $name ): string {
+		$value = filter_input( INPUT_GET, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+		return is_string( $value ) ? $value : '';
 	}
 
 	/**

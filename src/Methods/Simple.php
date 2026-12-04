@@ -108,6 +108,29 @@ class Simple extends Method_Base {
 	 * @return void
 	 */
 	public function register_settings(): void {
+		$this->register_settings_completely( null );
+	}
+
+	/**
+	 * Register the settings of the given tabs completely and only the callbacks of all other settings.
+	 *
+	 * @param array<int,Tab> $tabs The tabs whose settings should be registered completely.
+	 *
+	 * @return void
+	 */
+	public function register_settings_for_tabs( array $tabs ): void {
+		$this->register_settings_completely( $tabs );
+	}
+
+	/**
+	 * Register the settings for the Settings API and the REST API.
+	 *
+	 * @param array<int,Tab>|null $tabs The tabs whose settings should be registered completely, null for all tabs.
+	 *                                  Settings of other tabs get only their callbacks.
+	 *
+	 * @return void
+	 */
+	private function register_settings_completely( ?array $tabs ): void {
 		// bail if no settings are set.
 		if ( ! $this->get_settings_obj()->has_settings() ) {
 			return;
@@ -144,6 +167,9 @@ class Simple extends Method_Base {
 				continue;
 			}
 
+			// check whether the tab of this table is used in this request.
+			$register_completely = null === $tabs || in_array( $tab, $tabs, true );
+
 			// register every cell of this table under the table's tab.
 			foreach ( $field_obj->get_cell_settings_flat() as $cell_setting ) {
 				// bail if this setting should not be registered.
@@ -151,8 +177,12 @@ class Simple extends Method_Base {
 					continue;
 				}
 
-				// register the single setting.
-				$this->register_single_setting( $cell_setting, $tab );
+				// register the single setting, or only its callbacks if its tab is not used in this request.
+				if ( $register_completely ) {
+					$this->register_single_setting( $cell_setting, $tab );
+				} else {
+					$this->register_single_callbacks( $cell_setting );
+				}
 
 				// add it to the list of cells.
 				$handled_cells[ $cell_setting->get_name() ] = true;
@@ -210,6 +240,12 @@ class Simple extends Method_Base {
 				);
 
 				// do nothing more.
+				continue;
+			}
+
+			// register only the callbacks if the tab of this setting is not used in this request.
+			if ( null !== $tabs && ! in_array( $tab, $tabs, true ) ) {
+				$this->register_single_callbacks( $setting );
 				continue;
 			}
 
