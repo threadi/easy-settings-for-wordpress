@@ -28,6 +28,15 @@ If that filter is not attached yet (setup order wrong, or setup not run on
 this request), `get_option()` silently returns `false` / WordPress default —
 not an exception.
 
+## Network settings (multisite)
+
+With `set_network( true )` each setting is a site option (table
+`sitemeta`), not a row in `wp_options`. `get_option( $setting_name )` still
+works on every site because the package passes it to the site option via
+`pre_option_{$setting_name}`; `update_option()` is passed on the same way
+(with the field's sanitize callback) and returns `false`. Filters
+`option_{$name}` / `pre_update_option_{$name}` of other code do not apply.
+
 ## Request types
 
 The same `get_option()` call works on frontend, admin, REST, WP-CLI, and

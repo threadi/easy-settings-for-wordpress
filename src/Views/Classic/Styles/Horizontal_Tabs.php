@@ -138,7 +138,7 @@ class Horizontal_Tabs extends Styling_Base {
 							'page' => $page,
 							'tab'  => $tab->get_name(),
 						),
-						get_admin_url() . $this->get_settings_obj()->get_menu_parent_slug()
+						$this->get_settings_obj()->get_admin_base_url() . $this->get_settings_obj()->get_menu_parent_slug()
 					);
 					$target = $tab->get_url_target();
 					if ( ! empty( $tab->get_url() ) ) {
@@ -180,7 +180,7 @@ class Horizontal_Tabs extends Styling_Base {
 									'tab'    => $main_active_tab->get_name(),
 									'subtab' => $tab->get_name(),
 								),
-								get_admin_url() . $this->get_settings_obj()->get_menu_parent_slug()
+								$this->get_settings_obj()->get_admin_base_url() . $this->get_settings_obj()->get_menu_parent_slug()
 							);
 							$target = $tab->get_url_target();
 							if ( ! empty( $tab->get_url() ) ) {

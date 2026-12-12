@@ -142,6 +142,7 @@ class DataView extends View_Base {
 					rest_url( $settings_obj->get_slug() . '/v1/dataview-config' )
 				)
 			),
+			'rest_settings_path'          => $settings_obj->get_rest_settings_route(),
 			'auto_save'                   => $settings_obj->get_auto_save(),
 			'lock_form_on_save'           => $settings_obj->should_lock_form_on_save(),
 			'save_title'                  => $translations['save_title'],

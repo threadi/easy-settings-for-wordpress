@@ -4,8 +4,8 @@ description: >
   Use when integrating or debugging the Composer package
   threadi/easy-settings-for-wordpress (namespace easySettingsForWordPress)
   in a WordPress plugin or theme — settings pages, tabs, sections, fields,
-  storage methods (simple/one), get_option() reads, JSON-defined settings,
-  or "setting reads empty" issues.
+  storage methods (simple/one), network settings of a multisite,
+  get_option() reads, JSON-defined settings, or "setting reads empty" issues.
 ---
 
 # easy-settings-for-wordpress
@@ -20,6 +20,7 @@ package. It is **not** for developing the package itself.
 
 - Adding or changing a settings page that uses this package
 - Choosing or switching storage method (`simple` vs `one`)
+- Network-wide settings of a multisite (`set_network( true )`)
 - Debugging why `get_option( 'my_setting' )` returns empty/false
 - Defining settings in PHP or via JSON
 - Migrating existing options into this package
@@ -45,6 +46,7 @@ or reads will silently return empty/default:
 
 1. `new Settings( __FILE__ )` (or reuse a singleton getter)
 2. `$settings_obj->set_method( 'one' )` **or** leave default `simple` — **before** any `add_setting()`
+   (for network settings of a multisite: `$settings_obj->set_network( true )` instead, also before `init()`)
 3. `add_page()` / `get_page()`, `add_tab()`, `add_section()`, `add_setting()` for every setting
 4. `$settings_obj->init()` — **last**, after every setting has been added
 
@@ -114,6 +116,19 @@ More detail: `references/common-pitfalls.md`.
 Switching methods on a shipped plugin without data loss: see package docs
 `migrate_settings.md` (or the equivalent section in the package README/docs
 if present in your install).
+
+## Network settings of a multisite (opt-in)
+
+`$settings_obj->set_network( true )` (JSON: `"network": true`) before
+`init()` shows the settings in the network admin (below "Settings",
+capability `manage_network_options`) and saves each setting once for the
+whole network as site option. The storage method `network` is used
+automatically; do not call `set_method()` for it. Keep reading with
+`get_option( $name )` — it returns the network value on every site.
+`update_option()` saves the network value but returns `false`. Without a
+multisite the flag is ignored and the settings behave like normal settings
+of the site. Moving existing per-site settings: `migrate_method( 'simple' )`
+after `init()`. Details: `docs/network.md` of the package.
 
 ## Optional search (opt-in)
 

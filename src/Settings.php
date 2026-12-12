@@ -272,6 +272,13 @@ class Settings {
 	private bool $search_in_command_palette = false;
 
 	/**
+	 * Whether these settings are network-wide settings of a multisite (opt-in).
+	 *
+	 * @var bool
+	 */
+	private bool $network = false;
+
+	/**
 	 * Marker for initialized settings.
 	 *
 	 * @var bool
@@ -402,16 +409,132 @@ class Settings {
 		// register the meta fields.
 		$this->register_meta_fields();
 
-		// use hooks.
-		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		// use hooks: network settings are shown in the network admin, all others in the admin of the site.
+		add_action( $this->is_network() ? 'network_admin_menu' : 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_fields' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'add_dialog' ) );
 
 		// use our own hooks.
 		add_filter( $this->get_slug() . '_settings_tab_sections', array( $this, 'sort' ), PHP_INT_MAX );
 
-		// show settings link in plugin list.
-		add_filter( 'plugin_action_links_' . plugin_basename( $this->get_plugin_path() ), array( $this, 'add_setting_link' ) );
+		// show settings link in plugin list (in the network admin for network settings).
+		add_filter( ( $this->is_network() ? 'network_admin_' : '' ) . 'plugin_action_links_' . plugin_basename( $this->get_plugin_path() ), array( $this, 'add_setting_link' ) );
+	}
+
+	/**
+	 * Mark these settings as network-wide settings of a multisite (disabled by default).
+	 *
+	 * Network settings are shown in the network admin and saved once for the whole network
+	 * (as site options in the table "sitemeta"). Reading them via get_option() still works
+	 * on every site of the network, so the plugin does not have to change how it reads them.
+	 *
+	 * Must be called before init(). Without a multisite this has no effect: the settings are
+	 * handled as normal settings of the site.
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @param bool $network True for network settings.
+	 *
+	 * @return void
+	 */
+	public function set_network( bool $network ): void {
+		// log an error if this is changed after the initialization: menu and method are already set.
+		if ( $this->initialized && $network !== $this->network ) {
+			$this->add_error( 'network_after_init', 'Settings::set_network() must be called before Settings::init().' );
+		}
+
+		$this->network = $network;
+	}
+
+	/**
+	 * Return whether these settings are network-wide settings of a multisite.
+	 *
+	 * Always false without a multisite.
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @return bool
+	 */
+	public function is_network(): bool {
+		return $this->network && is_multisite();
+	}
+
+	/**
+	 * Return whether these settings have been marked as network settings, also without a multisite.
+	 *
+	 * Use is_network() to check whether they are handled as network settings.
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @return bool
+	 */
+	public function is_network_set(): bool {
+		return $this->network;
+	}
+
+	/**
+	 * Return the URL of the admin where these settings are shown, with a trailing slash.
+	 *
+	 * This is the network admin for network settings, otherwise the admin of the actual site.
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @return string
+	 */
+	public function get_admin_base_url(): string {
+		return $this->is_network() ? network_admin_url() : get_admin_url();
+	}
+
+	/**
+	 * Return the URL the classic settings forms are sent to.
+	 *
+	 * This is "options.php" for settings of a site. Network settings are sent to
+	 * "edit.php?action=…" of the network admin, as options.php only saves options of a site.
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @return string
+	 */
+	public function get_form_action_url(): string {
+		// return options.php for settings of a site.
+		if ( ! $this->is_network() ) {
+			return get_admin_url() . 'options.php';
+		}
+
+		// return the network handler.
+		return add_query_arg( array( 'action' => $this->get_network_edit_action() ), network_admin_url( 'edit.php' ) );
+	}
+
+	/**
+	 * Return the name of the action used to save network settings via the network admin (edit.php?action=…).
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @return string
+	 */
+	public function get_network_edit_action(): string {
+		return sanitize_key( $this->get_slug() ) . '_network_settings';
+	}
+
+	/**
+	 * Return the REST route which is used to read and save the settings in the DataView.
+	 *
+	 * This is the settings endpoint of WordPress for settings of a site. Network settings use
+	 * an own endpoint, which requires the capability for network settings, as the settings
+	 * endpoint of WordPress is available for administrators of every single site.
+	 *
+	 * @since 3.12.0 Available since 3.12.0.
+	 *
+	 * @return string
+	 */
+	public function get_rest_settings_route(): string {
+		// return the settings endpoint of WordPress for settings of a site.
+		if ( ! $this->is_network() ) {
+			return '/wp/v2/settings';
+		}
+
+		// return our own endpoint.
+		return '/' . $this->get_slug() . '/v1/network-settings';
 	}
 
 	/**
@@ -765,6 +888,15 @@ class Settings {
 	public function add_menu(): void {
 		global $submenu;
 
+		// get the menu slug.
+		$menu_slug = $this->get_menu_slug();
+
+		// bail if no menu slug is set: WordPress requires one.
+		if ( empty( $menu_slug ) ) {
+			$this->add_error( 'menu_slug_missing', 'The menu slug must not be empty.' );
+			return;
+		}
+
 		// decide how to add the menu depending on given parent slug.
 		switch ( $this->get_menu_parent_slug() ) {
 			case 'options-general.php':
@@ -772,7 +904,7 @@ class Settings {
 					$this->get_title(),
 					$this->get_menu_title(),
 					$this->get_capability(),
-					$this->get_menu_slug(),
+					$menu_slug,
 					$this->get_callback(),
 					$this->get_menu_position()
 				);
@@ -782,7 +914,7 @@ class Settings {
 					$this->get_title(),
 					$this->get_menu_title(),
 					$this->get_capability(),
-					$this->get_menu_slug(),
+					$menu_slug,
 					$this->get_callback(),
 					$this->get_menu_icon(),
 					$this->get_menu_position()
@@ -795,13 +927,21 @@ class Settings {
 						continue;
 					}
 
+					// get the name of the tab, which is used as slug of its menu item.
+					$tab_name = $tab->get_name();
+
+					// bail if the tab has no name.
+					if ( empty( $tab_name ) ) {
+						continue;
+					}
+
 					// add the menu item.
 					add_submenu_page(
-						$this->get_menu_slug(),
+						$menu_slug,
 						$tab->get_title(),
 						$tab->get_title(),
 						$this->get_capability(),
-						$tab->get_name(),
+						$tab_name,
 						$tab->get_callback(),
 						6 // TODO make it dynamic.
 					);
@@ -810,13 +950,13 @@ class Settings {
 					if ( ! empty( $tab->get_url() ) ) {
 						foreach ( $submenu as $main_slug => $main_menu ) {
 							// bail if main slug is not our settings slug.
-							if ( $main_slug !== $this->get_menu_slug() ) {
+							if ( $main_slug !== $menu_slug ) {
 								continue;
 							}
 
 							foreach ( $main_menu as $index => $menu ) {
 								// bail if this is not our menu.
-								if ( $tab->get_name() !== $menu[2] ) {
+								if ( $tab_name !== $menu[2] ) {
 									continue;
 								}
 
@@ -832,7 +972,7 @@ class Settings {
 					$this->get_title(),
 					$this->get_menu_title(),
 					$this->get_capability(),
-					$this->get_menu_slug(),
+					$menu_slug,
 					$this->get_callback(),
 					$this->get_menu_position()
 				);
@@ -947,6 +1087,11 @@ class Settings {
 	 * @return string
 	 */
 	public function get_capability(): string {
+		// network settings require the capability for network settings, if no other capability is set.
+		if ( 'manage_options' === $this->capability && $this->is_network() ) {
+			return 'manage_network_options';
+		}
+
 		return $this->capability;
 	}
 
@@ -1129,6 +1274,11 @@ class Settings {
 	public function get_menu_parent_slug(): string {
 		$parent_menu_slug = $this->menu_parent_slug;
 
+		// network settings are shown below "Settings" in the network admin, if no other parent is set.
+		if ( 'options-general.php' === $parent_menu_slug && $this->is_network() ) {
+			$parent_menu_slug = 'settings.php';
+		}
+
 		$instance = $this;
 		/**
 		 * Filter the menu slug of settings object.
@@ -1233,7 +1383,11 @@ class Settings {
 		$method->delete_settings();
 
 		// delete the plugin version marker.
-		delete_option( $this->version_option_name );
+		if ( $this->is_network() ) {
+			delete_site_option( $this->version_option_name );
+		} else {
+			delete_option( $this->version_option_name );
+		}
 
 		// delete user settings.
 		$this->delete_section_collapse_usermeta();
@@ -1441,8 +1595,9 @@ class Settings {
 			return null;
 		}
 
-		// saving a settings form: register the tab of this form.
-		if ( 'options.php' === $pagenow ) {
+		// saving a settings form: register the tab of this form (network settings are saved via edit.php of the network admin).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only a check, the handler verifies the nonce.
+		if ( 'options.php' === $pagenow || ( 'edit.php' === $pagenow && $this->is_network() && $this->get_network_edit_action() === $this->get_request_value( 'action' ) ) ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only a check, options.php verifies the nonce.
 			$option_page = isset( $_POST['option_page'] ) ? sanitize_text_field( wp_unslash( $_POST['option_page'] ) ) : '';
 			return $this->get_tabs_by_name( $option_page );
@@ -1726,21 +1881,17 @@ class Settings {
 	 * @return string
 	 */
 	public function get_settings_link(): string {
-		switch ( $this->get_menu_parent_slug() ) {
-			case 'options-general.php':
-				return add_query_arg(
-					array(
-						'page' => $this->get_menu_slug(),
-					),
-					get_admin_url() . 'options-general.php'
-				);
-			case 'themes.php':
-				return add_query_arg(
-					array(
-						'page' => $this->get_menu_slug(),
-					),
-					get_admin_url() . 'themes.php'
-				);
+		// get the parent slug.
+		$parent_slug = $this->get_menu_parent_slug();
+
+		// return the URL for the supported parents.
+		if ( in_array( $parent_slug, array( 'options-general.php', 'themes.php', 'settings.php' ), true ) ) {
+			return add_query_arg(
+				array(
+					'page' => $this->get_menu_slug(),
+				),
+				$this->get_admin_base_url() . $parent_slug
+			);
 		}
 
 		// return empty string.
@@ -2119,7 +2270,7 @@ class Settings {
 	 */
 	public function enqueue_styles_and_scripts( string $hook ): bool {
 		// get result.
-		$result = ! empty( $this->get_menu_slug() ) && ( 'settings_page_' . $this->get_menu_slug() ) === $hook;
+		$result = ! empty( $this->get_menu_slug() ) && in_array( $hook, array( 'settings_page_' . $this->get_menu_slug(), 'settings_page_' . $this->get_menu_slug() . '-network' ), true );
 
 		/**
 		 * Filter whether styles and script of the settings handler should be enqueued.
@@ -2367,10 +2518,8 @@ class Settings {
 		}
 
 		// get the version stored in the database.
-		$db_version = get_option(
-			$this->version_option_name,
-			'0.0.0'
-		);
+		// network settings save their version marker for the whole network.
+		$db_version = (string) ( $this->is_network() ? get_site_option( $this->version_option_name, '0.0.0' ) : get_option( $this->version_option_name, '0.0.0' ) );
 
 		// bail if the database already contains the current version.
 		if ( version_compare( $this->plugin_version, $db_version, '<=' ) ) {
@@ -2392,6 +2541,10 @@ class Settings {
 		$method->update_settings();
 
 		// store the new version.
+		if ( $this->is_network() ) {
+			update_site_option( $this->version_option_name, $this->plugin_version );
+			return;
+		}
 		update_option(
 			$this->version_option_name,
 			$this->plugin_version

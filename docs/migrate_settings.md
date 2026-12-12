@@ -14,3 +14,7 @@ $settings->set_method( 'simple' );
 $settings->migrate_method( 'one' );
 $settings->init();
 ```
+
+#### Network settings
+
+To move settings of a site to the network of a multisite, see [network settings](network.md#move-existing-settings-to-the-network).

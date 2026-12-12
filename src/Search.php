@@ -310,7 +310,7 @@ class Search {
 		}
 
 		// return the URL.
-		return add_query_arg( $args, get_admin_url() . $this->get_settings_obj()->get_menu_parent_slug() );
+		return add_query_arg( $args, $this->get_settings_obj()->get_admin_base_url() . $this->get_settings_obj()->get_menu_parent_slug() );
 	}
 
 	/**

@@ -13,6 +13,7 @@ jobs:
     strategy:
       matrix:
         php-version: ['8.6', '8.5', '8.4', '8.3', '8.2']
+        multisite: ['0', '1']
     services:
       database:
         image: mysql:latest
@@ -36,3 +37,5 @@ jobs:
 
       - name: Run tests
         run: composer test
+        env:
+          WP_MULTISITE: ${{ matrix.multisite }}

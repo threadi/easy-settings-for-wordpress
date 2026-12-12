@@ -30,6 +30,10 @@ See [list of fields](fields.md).
 
 Optional search in the settings and in the command palette, see [search](search.md).
 
+## Multisite
+
+Optional network settings, which are shown in the network admin and saved for the whole network, see [network settings](network.md).
+
 ## Choose your way
 
 You can choose from the following basic methods for using this composer package in your plugin or theme:

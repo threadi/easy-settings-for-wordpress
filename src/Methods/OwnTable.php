@@ -544,16 +544,14 @@ class OwnTable extends Method_Base {
 		$rows       = $this->get_wpdb()->get_results( "SELECT setting_name, setting_value FROM `$table_name`", ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$settings = array();
-		if ( is_array( $rows ) ) {
-			foreach ( $rows as $row ) {
-				$settings[ $row['setting_name'] ] = maybe_unserialize( $row['setting_value'] );
-			}
+		foreach ( $rows as $row ) {
+			$settings[ $row['setting_name'] ] = maybe_unserialize( $row['setting_value'] );
 		}
 
 		$this->settings_cache = $settings;
 
 		// do not store the result in the object cache if the query failed (e.g. missing table).
-		if ( ! is_array( $rows ) || '' !== $this->get_wpdb()->last_error ) {
+		if ( '' !== $this->get_wpdb()->last_error ) {
 			return;
 		}
 

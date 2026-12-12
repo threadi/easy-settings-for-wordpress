@@ -7,7 +7,7 @@ import { store as noticesStore } from '@wordpress/notices';
 /**
  * Collect human-readable messages from a REST/apiFetch error.
  *
- * A failed POST to /wp/v2/settings rejects with a WP_Error-shaped object. The
+ * A failed POST to the settings endpoint rejects with a WP_Error-shaped object. The
  * top-level message covers the common single-field case (e.g. "The X property
  * has an invalid stored value..."); per-parameter problems may additionally
  * sit under data.details or additional_errors.
@@ -53,8 +53,11 @@ export const useSettings = ( props ) => {
 
   const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 
+  // the settings endpoint of WordPress, or an own endpoint for network settings of a multisite.
+  const settingsPath = props.config.rest_settings_path || '/wp/v2/settings';
+
   useEffect( () => {
-    apiFetch( { path: '/wp/v2/settings', method: 'OPTIONS' } ).then( ( schema ) => {
+    apiFetch( { path: settingsPath, method: 'OPTIONS' } ).then( ( schema ) => {
       const loadedFields = schema?.schema?.properties ?? {};
       const fields = Object.keys( loadedFields ).filter(
         ( key ) => loadedFields[ key ]?.[ props.config.slug ] === true
@@ -66,7 +69,7 @@ export const useSettings = ( props ) => {
         return;
       }
 
-      apiFetch( { path: '/wp/v2/settings' } ).then( ( wpSettings ) => {
+      apiFetch( { path: settingsPath } ).then( ( wpSettings ) => {
         const values = {};
         fields.forEach( ( key ) => {
           if ( key in wpSettings ) {
@@ -109,7 +112,7 @@ export const useSettings = ( props ) => {
     );
 
     apiFetch( {
-      path: '/wp/v2/settings',
+      path: settingsPath,
       method: 'POST',
       data: settingsToSave,
     } )
