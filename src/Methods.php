@@ -60,6 +60,7 @@ class Methods extends Base_Object {
 			'\easySettingsForWordPress\Methods\Simple',
 			'\easySettingsForWordPress\Methods\One',
 			'\easySettingsForWordPress\Methods\OwnTable',
+			'\easySettingsForWordPress\Methods\Network',
 		);
 
 		/**
@@ -95,10 +96,33 @@ class Methods extends Base_Object {
 		}
 
 		// get the method.
-		$this->method = $this->get_method_by_name( $this->method_name );
+		$this->method = $this->get_method_by_name( $this->get_active_method_name() );
 
 		// return the object.
 		return $this->method;
+	}
+
+	/**
+	 * Return the name of the method to use.
+	 *
+	 * Network settings always use the method "network", as they are saved for the whole network.
+	 * The method "network" could only be used by network settings (see Settings::set_network()).
+	 *
+	 * @return string
+	 */
+	private function get_active_method_name(): string {
+		// network settings always use the method "network".
+		if ( $this->get_settings_obj()->is_network() ) {
+			return 'network';
+		}
+
+		// the method "network" is only usable for network settings, use the default method instead.
+		if ( 'network' === $this->method_name ) {
+			return 'simple';
+		}
+
+		// return the configured method.
+		return $this->method_name;
 	}
 
 	/**

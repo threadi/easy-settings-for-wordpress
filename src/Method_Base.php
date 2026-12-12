@@ -328,7 +328,7 @@ class Method_Base {
 		}
 
 		// bail if this is not a request to the settings endpoint.
-		if ( ! str_starts_with( $request->get_route(), '/wp/v2/settings' ) ) {
+		if ( ! str_starts_with( $request->get_route(), $this->get_settings_obj()->get_rest_settings_route() ) ) {
 			return $result;
 		}
 
@@ -358,7 +358,7 @@ class Method_Base {
 	 */
 	public function attach_settings_errors_to_response( mixed $response, callable|array $handler, WP_REST_Request $request ): mixed {
 		// bail if this is not a request to the settings endpoint.
-		if ( ! str_starts_with( $request->get_route(), '/wp/v2/settings' ) ) {
+		if ( ! str_starts_with( $request->get_route(), $this->get_settings_obj()->get_rest_settings_route() ) ) {
 			return $response;
 		}
 

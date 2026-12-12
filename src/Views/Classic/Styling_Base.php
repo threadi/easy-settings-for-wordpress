@@ -47,7 +47,7 @@ class Styling_Base extends Base_Object {
 		}
 
 		?>
-		<form method="POST" action="<?php echo esc_url( get_admin_url() ); ?>options.php">
+		<form method="POST" action="<?php echo esc_url( $this->settings_obj->get_form_action_url() ); ?>">
 			<?php
 			if ( 'options-general.php' !== $this->settings_obj->get_menu_parent_slug() ) {
 				settings_errors();

@@ -111,7 +111,7 @@ class Export extends Base_Object {
 				'action' => $this->get_action_name(),
 				'nonce'  => wp_create_nonce( $this->get_nonce_action() ),
 			),
-			get_admin_url() . 'admin.php'
+			$this->get_settings_obj()->get_admin_base_url() . 'admin.php'
 		);
 	}
 

@@ -98,6 +98,9 @@ class Parser extends Base_Object {
 		if ( isset( $config['method'] ) && is_string( $config['method'] ) ) {
 			$this->get_settings_obj()->set_method( $config['method'] );
 		}
+		if ( isset( $config['network'] ) ) {
+			$this->get_settings_obj()->set_network( (bool) $config['network'] );
+		}
 		if ( isset( $config['plugin_slug'] ) ) {
 			$this->get_settings_obj()->set_plugin_slug( (string) $config['plugin_slug'] );
 		}

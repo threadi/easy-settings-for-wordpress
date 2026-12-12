@@ -257,10 +257,10 @@ class Field_Base {
 			return true;
 		}
 
-		// check for a save via the REST settings endpoint (DataView).
+		// check for a save via the REST settings endpoint (DataView), which is an own endpoint for network settings.
 		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
 			$route = isset( $GLOBALS['wp']->query_vars['rest_route'] ) ? (string) $GLOBALS['wp']->query_vars['rest_route'] : '';
-			return str_starts_with( $route, '/wp/v2/settings' );
+			return str_starts_with( $route, $this->get_settings_obj()->get_rest_settings_route() );
 		}
 
 		return false;

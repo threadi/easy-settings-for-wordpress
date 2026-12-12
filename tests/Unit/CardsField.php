@@ -160,7 +160,7 @@ class CardsField extends easySettingsForWordPressTest {
 		$this->assertStringContainsString( '<span class="esfw-card__badge">Active</span>', $html );
 
 		// the description keeps its links, but no scripts.
-		$this->assertStringContainsString( '<a href="https://example.com/" class="button">Help</a>', $html );
+		$this->assert_help_link( $html );
 		$this->assertStringContainsString( 'aria-describedby="cards_testbasic-description"', $html );
 		$this->assertStringNotContainsString( '<script>', $html );
 
@@ -253,7 +253,7 @@ class CardsField extends easySettingsForWordPressTest {
 		$this->assertTrue( $configuration['options'][2]['disabled'] );
 
 		// the description keeps its HTML, but no scripts.
-		$this->assertStringContainsString( '<a href="https://example.com/" class="button">Help</a>', $configuration['options'][1]['description'] );
+		$this->assert_help_link( $configuration['options'][1]['description'] );
 		$this->assertStringNotContainsString( '<script>', $configuration['options'][1]['description'] );
 	}
 
@@ -309,5 +309,18 @@ class CardsField extends easySettingsForWordPressTest {
 		$this->assertSame( 'Cards', $field['type'] );
 		$this->assertSame( 3, $field['columns'] );
 		$this->assertSame( 'Option A', $field['options']['a'] );
+	}
+
+	/**
+	 * Assert that the HTML contains the help link of the description with its attributes.
+	 *
+	 * The order of the attributes is not checked, as wp_kses_post() changes it in newer WordPress versions.
+	 *
+	 * @param string $html The HTML to check.
+	 *
+	 * @return void
+	 */
+	private function assert_help_link( string $html ): void {
+		$this->assertMatchesRegularExpression( '/<a (?=[^>]*\\bhref="https:\\/\\/example\\.com\\/")(?=[^>]*\\bclass="button")[^>]*>Help<\\/a>/', $html );
 	}
 }

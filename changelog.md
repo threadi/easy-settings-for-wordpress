@@ -1,5 +1,24 @@
 # Changelog
 
+## [3.12.0] - 12.12.2026
+
+### Added
+
+- Added network settings for multisites (opt-in via Settings::set_network( true ) or "network" in JSON, #162): shown in the network admin via network_admin_menu (below "Settings", capability "manage_network_options" by default) and saved once for the whole network
+- New storage method "network", which saves each setting as site option and passes get_option() and update_option() to it, so plugins read network settings via get_option() on every site as before
+- The classic view saves network settings via edit.php?action=<slug>_network_settings of the network admin, the DataView via the new REST endpoint /<slug>/v1/network-settings, which requires the capability of the settings
+- Settings of a site could be moved to the network via migrate_method()
+- Tests run on a multisite, too
+
+### Changed
+
+- Links to tabs, the search results, the export and the settings link in the plugin list use the network admin for network settings
+- Without a multisite, network settings are handled as normal settings of the site
+
+### Fixed
+
+- Fixed PHPStan errors with newer WordPress stubs (empty menu slugs are no longer passed to the menu functions, unnecessary type checks in method "own_table")
+
 ## [3.11.1] - 04.12.2026
 
 ### Fixed

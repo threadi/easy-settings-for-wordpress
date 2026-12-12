@@ -68,6 +68,11 @@ class Serializer {
 			'show_single_tab'   => $settings->is_show_single_tab(),
 		);
 
+		// network settings are only emitted when enabled, so configurations without them stay unchanged.
+		if ( $settings->is_network_set() ) {
+			$config['network'] = true;
+		}
+
 		// the search is only emitted when enabled, so configurations without it stay unchanged.
 		if ( $settings->is_search_enabled() ) {
 			$config['search'] = true;

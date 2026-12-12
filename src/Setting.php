@@ -655,6 +655,12 @@ class Setting extends Base_Object {
 	 * @return void
 	 */
 	public function delete(): void {
+		// network settings are saved for the whole network.
+		if ( $this->get_settings_obj()->is_network() ) {
+			delete_site_option( $this->get_name() );
+			return;
+		}
+
 		delete_option( $this->get_name() );
 	}
 

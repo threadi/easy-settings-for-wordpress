@@ -555,6 +555,7 @@
     "styling":           { "type": "string", "enum": [ "horizontal_tabs", "vertical_tabs" ], "default": "horizontal_tabs" },
     "default_tab":       { "type": "string", "description": "Name of one of the tabs defined above." },
     "method":         { "type": "string", "enum": [ "simple", "one", "own_table"], "default": "simple" },
+    "network":           { "type": "boolean", "default": false, "description": "Network-wide settings of a multisite: shown in the network admin (below \"Settings\", capability \"manage_network_options\") and saved once for the whole network. Without a multisite the settings are handled as settings of the site." },
     "tabs": {
       "type": "array",
       "items": { "$ref": "#/$defs/tab" }

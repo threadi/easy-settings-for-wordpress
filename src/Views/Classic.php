@@ -109,7 +109,7 @@ class Classic extends View_Base {
 			$settings_obj->get_slug() . '-settings',
 			'esfwJsVars',
 			array(
-				'rest_settings'             => rest_url( 'wp/v2/settings' ),
+				'rest_settings'             => rest_url( ltrim( $settings_obj->get_rest_settings_route(), '/' ) ),
 				'rest_nonce'                => wp_create_nonce( 'wp_rest' ),
 				'title_add_image'           => $translations['file_add_file'],
 				'button_add_image'          => $translations['file_choose_file'],

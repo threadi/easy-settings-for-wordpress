@@ -88,6 +88,14 @@ The following options are available:
 * Simple (name "simple") - each setting is stored in a field designated specifically for that setting
 * One (name "one") - all settings are store in one single field
 
+#### Network settings (multisite)
+
+Show the settings in the network admin and save them once for the whole network of a multisite. Must be called before `init()`.
+
+`$settings_object->set_network( true );`
+
+Uses the capability "manage_network_options" and the menu "Settings" of the network admin by default. Without a multisite the settings are handled as settings of the site. See [network settings](network.md).
+
 #### Set views
 
 The settings can be displayed in the backend in various ways. The package offers the following options:

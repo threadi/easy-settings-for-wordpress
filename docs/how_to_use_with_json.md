@@ -35,6 +35,8 @@ The JSON file must have a structure that is compatible with [the schema](../sett
 
 An example you will find [here](example.json).
 
+For network settings of a multisite add `"network": true` on the top level, see [network settings](network.md).
+
 ### Validation
 
 You can validate your JSON against the schema via:
