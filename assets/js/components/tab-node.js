@@ -160,9 +160,16 @@ export function TabNode( {
               const url = new URL( window.location.href );
 
               if ( 0 === depth ) {
-                // Main-Tab: immer tab setzen, subtab entfernen
+                // Main-Tab: tab setzen, subtab nur beim Wechsel des Main-Tabs entfernen.
+                // TabPanel ruft onSelect auch beim Mounten auf – und zwar NACH den
+                // Sub-Tab-Panels (Effekte laufen von innen nach außen). Ein bedingungsloses
+                // delete würde den gerade gesetzten bzw. deep-verlinkten subtab wieder
+                // entfernen, so dass ein Reload (z. B. nach dem Speichern) auf dem ersten
+                // Sub-Tab landet.
+                if ( url.searchParams.get( 'tab' ) !== tabName ) {
+                  url.searchParams.delete( 'subtab' );
+                }
                 url.searchParams.set( 'tab', tabName );
-                url.searchParams.delete( 'subtab' );
               } else if ( depth === 1 ) {
                 // Subtab: tab (Parent) + subtab setzen
                 if ( parentTabName ) {

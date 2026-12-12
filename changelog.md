@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.12.0] - 12.12.2026
+## [Unreleased]
 
 ### Added
 
@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- Fixed DataView losing the active sub-tab in the URL after loading the page, so a reload (e.g. after saving) opened the first sub-tab instead of the saved one
 - Fixed PHPStan errors with newer WordPress stubs (empty menu slugs are no longer passed to the menu functions, unnecessary type checks in method "own_table")
 
 ## [3.11.1] - 04.12.2026
