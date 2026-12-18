@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Styling for Drag&Drop settings
+
 ## [3.12.0] - 12.12.2026
 
 ### Added
