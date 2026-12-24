@@ -1,10 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [3.12.1] - 24.12.2026
 
 ### Changed
 
 - Styling for Drag&Drop settings
+
+### Fixed
+
+- Fixed DataView losing the active sub-tab in the URL after loading the page, so a reload (e.g. after saving) opened the first sub-tab instead of the saved one
 
 ## [3.12.0] - 12.12.2026
 
