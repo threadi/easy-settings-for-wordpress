@@ -1,5 +1,11 @@
 # Changelog
 
+## [3.12.2] - 26.12.2026
+
+### Fixed
+
+- Fixed missing descriptions of Checkboxes fields in the DataView: the description of the field and those of its options are now shown as in the classic view
+
 ## [3.12.1] - 24.12.2026
 
 ### Changed

@@ -789,10 +789,15 @@ class Setting extends Base_Object {
 				if ( $field instanceof Checkboxes ) {
 					$options = array();
 					foreach ( $field->get_options() as $key => $label ) {
-						$options[] = array(
+						$option = array(
 							'value' => $key,
 							'label' => is_array( $label ) ? $label['label'] : $label,
 						);
+						// the description could contain HTML, which is output as it is in the DataView.
+						if ( is_array( $label ) && ! empty( $label['description'] ) ) {
+							$option['description'] = wp_kses_post( $label['description'] );
+						}
+						$options[] = $option;
 					}
 					$configuration['options'] = $options;
 				}

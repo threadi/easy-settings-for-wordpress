@@ -716,27 +716,11 @@ button.esfw-settings-file-choose:not(.button) {
 	cursor: default;
 }
 
-.easy-settings-for-wordpress ul.sortable li {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	margin: 0 0 4px;
-	padding: 4px 8px;
-	background: #fff;
-	border: 1px solid #dcdcde;
-	border-radius: 2px;
-	cursor: move;
-}
-.easy-settings-for-wordpress ul.sortable li::before {
-	content: "\f333"; /* dashicons-menu */
-	font-family: dashicons;
-	color: #8c8f94;
-}
-.easy-settings-for-wordpress ul.sortable li.ui-sortable-helper {
-	box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
-}
-.easy-settings-for-wordpress ul.sortable .ui-sortable-placeholder {
-	visibility: visible !important;
-	border: 1px dashed #c3c4c7;
-	background: #f6f7f7;
+/**
+ * Description below a list of checkboxes in the DataView, styled like the description of the other fields.
+ */
+.esfw-checkboxes__help {
+	color: #757575;
+	font-size: 12px;
+	margin: 0;
 }

@@ -3,7 +3,10 @@ import { BaseControl, __experimentalVStack as VStack, CheckboxControl } from '@w
 /**
  * Create the custom checkboxes field.
  *
- * @param {Array} options The checkbox options.
+ * The description of each option is HTML, which has been filtered with
+ * wp_kses_post() in Setting::build_field_descriptor().
+ *
+ * @param {Array} options The checkbox options (value, label, description).
  * @return {Function} The Edit component.
  */
 export function createCheckboxListEdit( options ) {
@@ -32,11 +35,17 @@ export function createCheckboxListEdit( options ) {
             <CheckboxControl
               key={ option.value }
               label={ option.label }
+              help={ option.description ? (
+                <span dangerouslySetInnerHTML={ { __html: option.description } } />
+              ) : undefined }
               checked={ selected.includes( option.value ) }
               onChange={ ( isChecked ) => toggleOption( option.value, isChecked ) }
               disabled={ !! field.readOnly }
             />
           ) ) }
+          { field.description && (
+            <p className="components-base-control__help esfw-checkboxes__help">{ field.description }</p>
+          ) }
         </VStack>
       </fieldset>
     );
