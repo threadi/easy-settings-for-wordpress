@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "eb144d08bb790907675c3ebff59a8991",
+    "content-hash": "7d2fb8531146dd9b98e5ce89bedcaec3",
     "packages": [
         {
             "name": "threadi/easy-dialog-for-wordpress",
