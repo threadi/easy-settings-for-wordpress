@@ -214,6 +214,11 @@
 	margin-left: auto;
 }
 
+/* matches of the search are also shown in collapsed sections */
+.easy-settings-for-wordpress:not(.esfw-search-is-active) table.esfw-section-is-collapsed {
+	display: none;
+}
+
 .esfw-section-toggle.is-collapsed::after {
 	content: "▸";
 }

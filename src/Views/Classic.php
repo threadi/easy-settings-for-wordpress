@@ -119,6 +119,7 @@ class Classic extends View_Base {
 				'lock_form_on_save'         => $settings_obj->should_lock_form_on_save(),
 				'collapsible_sections'      => $this->get_collapsible_sections_map(),
 				'persist_section_collapse'  => $settings_obj->should_persist_section_collapse(),
+				'section_collapse_state'    => $settings_obj->get_section_collapse_state(),
 				'section_collapse_meta_key' => $settings_obj->get_section_collapse_meta_key(),
 				'label_saved'               => $translations['settings_saved'],
 				'label_save_error'          => $translations['settings_save_error'],

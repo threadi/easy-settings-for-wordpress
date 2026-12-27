@@ -166,4 +166,80 @@ class SectionAndSaveOptions extends easySettingsForWordPressTest {
 		$this->assertTrue( $found->is_collapsible() );
 		$this->assertTrue( $found->is_collapsed() );
 	}
+
+	/**
+	 * Return the output of a section in the classic view.
+	 *
+	 * @param Section $section The section.
+	 *
+	 * @return string
+	 */
+	private function get_section_output( Section $section ): string {
+		ob_start();
+		$section->render( array( 'id' => $section->get_name() ) );
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Each collapsible section outputs exactly one marker with its own name, also with a custom callback.
+	 *
+	 * @return void
+	 */
+	public function test_section_render_marker(): void {
+		$section = new Section( $this->settings_obj );
+		$section->set_name( 'first' );
+		$this->assertSame( '', $this->get_section_output( $section ) );
+
+		// with the default callback.
+		$section->set_collapsed( true );
+		$section->set_collapsible( true );
+		$output = $this->get_section_output( $section );
+		$this->assertSame( 1, substr_count( $output, 'esfw-collapsible-marker' ) );
+		$this->assertStringContainsString( 'data-section="first" data-collapsed="1"', $output );
+
+		// with a custom callback, which gets the arguments of WordPress.
+		$section = new Section( $this->settings_obj );
+		$section->set_name( 'second' );
+		$section->set_callback(
+			static function ( array $args ): void {
+				echo '<p>Hint for ' . esc_html( $args['id'] ) . '</p>';
+			}
+		);
+		$this->assertSame( '<p>Hint for second</p>', $this->get_section_output( $section ) );
+		$section->set_collapsible( true );
+		$output = $this->get_section_output( $section );
+		$this->assertSame( 1, substr_count( $output, 'esfw-collapsible-marker' ) );
+		$this->assertStringContainsString( 'data-section="second" data-collapsed="0"', $output );
+		$this->assertStringEndsWith( '<p>Hint for second</p>', $output );
+	}
+
+	/**
+	 * The state chosen by the user is saved for each section and used for the marker.
+	 *
+	 * @return void
+	 */
+	public function test_section_collapse_state_of_user(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->settings_obj->set_slug( 'collapse-test' );
+		$this->settings_obj->set_persist_section_collapse( true );
+		$this->settings_obj->set_section_collapse_state( 'first', true );
+		$this->settings_obj->set_section_collapse_state( 'second', false );
+		$this->assertSame(
+			array(
+				'first'  => true,
+				'second' => false,
+			),
+			$this->settings_obj->get_section_collapse_state()
+		);
+
+		// the state of the user is used instead of the default.
+		$section = new Section( $this->settings_obj );
+		$section->set_name( 'second' );
+		$section->set_collapsed( true );
+		$this->assertStringContainsString( 'data-collapsed="0"', $this->get_section_output( $section ) );
+
+		// sections without own state use their default.
+		$section->set_name( 'third' );
+		$this->assertStringContainsString( 'data-collapsed="1"', $this->get_section_output( $section ) );
+	}
 }

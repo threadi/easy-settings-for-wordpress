@@ -46,11 +46,35 @@ domReady( () => {
   const getRow = ( rowClass ) => rows.find( ( row ) => rowClass && row.classList.contains( rowClass ) );
 
   /**
+   * Open the section of the given row, if it is collapsed (without saving this state).
+   *
+   * @param {HTMLElement} row The row.
+   */
+  const openSection = ( row ) => {
+    const table = row.closest( 'table.esfw-section-is-collapsed' );
+    if ( ! table ) {
+      return;
+    }
+    table.classList.remove( 'esfw-section-is-collapsed' );
+
+    // get the title of this section.
+    let heading = table.previousElementSibling;
+    while ( heading && ! heading.classList.contains( 'esfw-section-toggle' ) ) {
+      heading = heading.previousElementSibling;
+    }
+    if ( heading ) {
+      heading.classList.remove( 'is-collapsed' );
+      heading.setAttribute( 'aria-expanded', 'true' );
+    }
+  };
+
+  /**
    * Highlight the given row for a short time and scroll to it.
    *
    * @param {HTMLElement} row The row.
    */
   const highlightRow = ( row ) => {
+    openSection( row );
     row.classList.remove( 'esfw-search-hidden' );
     const section = row.closest( '.esfw-search-section' );
     if ( section ) {

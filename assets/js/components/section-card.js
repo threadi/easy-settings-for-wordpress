@@ -29,8 +29,11 @@ function persistSectionCollapse( sectionName, collapsed ) {
     return;
   }
 
-  // get the current map.
-  const currentMap = cfg.section_collapse_state || {};
+  // add the new state to the current map and keep it: the map is always saved completely.
+  cfg.section_collapse_state = {
+    ...( cfg.section_collapse_state || {} ),
+    [ sectionName ]: collapsed,
+  };
 
   // submit the request.
   apiFetch( {
@@ -38,13 +41,23 @@ function persistSectionCollapse( sectionName, collapsed ) {
     method: 'POST',
     data: {
       meta: {
-        [ cfg.section_collapse_meta_key ]: {
-          ...currentMap,
-          [ sectionName ]: collapsed,
-        },
+        [ cfg.section_collapse_meta_key ]: cfg.section_collapse_state,
       },
     },
   } ).catch( () => {} );
+}
+
+/**
+ * Return whether the section is collapsed at first: the state chosen by the user (also after changing the tab) or the
+ * default of the section.
+ *
+ * @param {Object} section The section.
+ * @return {boolean} True if it is collapsed.
+ */
+function isInitiallyCollapsed( section ) {
+  const cfg = typeof window !== 'undefined' ? window.esfwSettingsConfig : null;
+  const saved = cfg?.persist_section_collapse ? cfg.section_collapse_state?.[ section.name ] : undefined;
+  return saved ?? !! section.collapsed;
 }
 
 /**
@@ -59,14 +72,12 @@ function persistSectionCollapse( sectionName, collapsed ) {
  */
 export function SectionCard( { section, fields, settings, onChange } ) {
   const collapsible = !! section.collapsible;
-  const [ isOpen, setIsOpen ] = useState( ! section.collapsed );
+  const [ isOpen, setIsOpen ] = useState( () => ! isInitiallyCollapsed( section ) );
 
   const onToggle = () => {
-    setIsOpen( ( open ) => {
-      const nextOpen = ! open;
-      persistSectionCollapse( section.name, ! nextOpen );
-      return nextOpen;
-    } );
+    const nextOpen = ! isOpen;
+    setIsOpen( nextOpen );
+    persistSectionCollapse( section.name, ! nextOpen );
   };
 
   return (

@@ -162,7 +162,7 @@ class Vertical_Tabs extends Styling_Base {
 
 						// show sub-tabs of the active tab as breadcrumb-like sub-navigation.
 						$sub_tabs = $main_active_tab ? $main_active_tab->get_tabs() : array();
-						if ( ! empty( $sub_tabs ) && $tab->is_current() ) {
+						if ( ! empty( $sub_tabs ) && $tab === $main_active_tab ) {
 							?>
 							<nav>
 							<?php
@@ -193,8 +193,8 @@ class Vertical_Tabs extends Styling_Base {
 									$css_classes   .= 'active';
 								}
 
-								if ( ! empty( $tab->get_tab_class() ) ) {
-									$css_classes .= ' ' . $tab->get_tab_class();
+								if ( ! empty( $sub_tab->get_tab_class() ) ) {
+									$css_classes .= ' ' . $sub_tab->get_tab_class();
 								}
 
 								// output.

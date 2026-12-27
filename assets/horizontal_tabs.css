@@ -13,13 +13,15 @@
 	padding-right: .5em;
 }
 
-.easy-settings-for-wordpress .nav-subtab-wrapper li:after {
-	content: '|';
-	display: inline-block;
-	padding-left: .5em;
+.easy-settings-for-wordpress .nav-subtab-wrapper li.hidden {
+	display: none;
 }
 
-.easy-settings-for-wordpress .nav-subtab-wrapper li:last-child:after { display: none }
+.easy-settings-for-wordpress .nav-subtab-wrapper li:not(.hidden) ~ li:not(.hidden):before {
+	content: '|';
+	display: inline-block;
+	padding-right: .5em;
+}
 
 .easy-settings-for-wordpress .nav-subtab-wrapper a.active {
 	font-weight: bold;
