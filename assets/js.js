@@ -374,6 +374,9 @@ jQuery(document).ready(function($) {
      */
     let map = ( typeof esfwJsVars !== 'undefined' && esfwJsVars.collapsible_sections ) ? esfwJsVars.collapsible_sections : {};
 
+    // The state of the sections chosen by the user: it is always saved completely, so keep it up to date.
+    const collapse_state = $.extend( {}, ( typeof esfwJsVars !== 'undefined' && esfwJsVars.section_collapse_state ) || {} );
+
     /**
      * @param {jQuery} $heading
      * @param {jQuery} $table
@@ -399,24 +402,18 @@ jQuery(document).ready(function($) {
         let willCollapse = ! $heading.hasClass( 'is-collapsed' );
         $heading.toggleClass( 'is-collapsed', willCollapse );
         $heading.attr( 'aria-expanded', willCollapse ? 'false' : 'true' );
-        $table.toggle( ! willCollapse );
+        $table.toggleClass( 'esfw-section-is-collapsed', willCollapse );
 
         // Persist state per user when the plugin opted in.
         if ( typeof esfwJsVars !== 'undefined' && esfwJsVars.persist_section_collapse && sectionName ) {
-          const state = {};
-
-          $.each( map, function ( name, cfg ) {
-            state[ name ] = !! ( cfg && cfg.collapsed );
-          } );
-
-          state[ sectionName ] = willCollapse;
+          collapse_state[ sectionName ] = willCollapse;
 
           wp.apiFetch( {
             path: '/wp/v2/users/me',
             method: 'POST',
             data: {
               meta: {
-                [ esfwJsVars.section_collapse_meta_key ]: state,
+                [ esfwJsVars.section_collapse_meta_key ]: collapse_state,
               },
             },
           } );
@@ -436,13 +433,19 @@ jQuery(document).ready(function($) {
         toggleSection();
       } );
 
+      // Show the section, if one of its settings is highlighted by the search.
+      if ( collapsed && $table.find( '.esfw-search-highlight' ).length ) {
+        collapsed = false;
+        $heading.attr( 'aria-expanded', 'true' );
+      }
+
       if ( collapsed ) {
         $heading.addClass( 'is-collapsed' );
-        $table.hide();
+        $table.addClass( 'esfw-section-is-collapsed' );
       }
     }
 
-    // 1) Marker aus dem Section-Callback
+    // Each collapsible section outputs a marker between its title and its table.
     $( '.easy-settings-for-wordpress .esfw-collapsible-marker' ).each( function () {
       let $marker = $( this );
       let name = $marker.attr( 'data-section' ) || '';
@@ -451,25 +454,6 @@ jQuery(document).ready(function($) {
       let $heading = $marker.prevAll( 'h2' ).first();
       let $table = $marker.nextAll( 'table.form-table' ).first();
       wireToggle( $heading, $table, collapsed, name );
-    } );
-
-    // 2) Fallback: Title-Match
-    $.each( map, function ( name, cfg ) {
-      let title = ( cfg && cfg.title ) ? String( cfg.title ).replace( /\s+/g, ' ' ).trim() : '';
-      if ( ! title ) {
-        return;
-      }
-      $( '.easy-settings-for-wordpress h2' ).each( function () {
-        let $heading = $( this );
-        if ( $heading.data( 'esfwCollapsibleBound' ) ) {
-          return;
-        }
-        if ( $heading.text().replace( /\s+/g, ' ' ).trim() !== title ) {
-          return;
-        }
-        let $table = $heading.nextAll( 'table.form-table' ).first();
-        wireToggle( $heading, $table, !!( cfg && cfg.collapsed ), name );
-      } );
     } );
 
     /**

@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.12.3] - 27.12.2026
+
+### Fixed
+
+- Fixed the collapse state of sections saved per user: if several sections were toggled, only the last one was saved. In the classic view only the state of toggled sections is saved now, all others keep their default
+- Fixed collapsible sections being assigned via their title in the classic view: sections with the same title were collapsed together, even if they are in different tabs
+- Fixed the search in the classic view not showing matches in collapsed sections. The section of a highlighted setting is opened
+- Fixed vertical tabs using the CSS class of the main tab for its sub-tabs, so sub-tabs could not be hidden via "hidden"
+- Fixed vertical tabs showing neither the sub-tabs nor the content of the default tab, if no tab is given in the URL
+- Fixed separators of hidden sub-tabs being visible with horizontal tabs
+
 ## [3.12.2] - 26.12.2026
 
 ### Fixed

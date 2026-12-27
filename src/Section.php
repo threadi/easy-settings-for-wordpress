@@ -255,6 +255,26 @@ class Section extends Base_Object {
 	}
 
 	/**
+	 * Render the header of this section in the classic view: the marker for collapsible sections (which must not be
+	 * assigned via their title, as titles are not unique), followed by the output of the callback.
+	 *
+	 * @param array<string,mixed> $args The arguments of the section from WordPress.
+	 *
+	 * @return void
+	 */
+	public function render( array $args = array() ): void {
+		$callback = $this->get_callback();
+
+		// output the marker, if the callback does not do it.
+		if ( $this->is_collapsible() && array( $this, 'render_collapsible_marker' ) !== $callback ) {
+			$this->render_collapsible_marker();
+		}
+
+		// output the content of the callback.
+		$callback( $args );
+	}
+
+	/**
 	 * Marker between WP's <h2> and the form-table (classic view).
 	 */
 	public function render_collapsible_marker(): void {

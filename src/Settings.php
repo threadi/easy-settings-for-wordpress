@@ -1198,7 +1198,7 @@ class Settings {
 				add_settings_section(
 					$section->get_name(),
 					$section->get_title(),
-					$section->get_callback(),
+					array( $section, 'render' ),
 					$tab->get_name(),
 					$args
 				);
